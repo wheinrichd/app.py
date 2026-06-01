@@ -1,0 +1,112 @@
+import streamlit as st
+import pandas as pd
+
+# Page Configuration for Mobile Responsiveness
+st.set_page_config(page_title="Personal Expense Tracker", page_icon="💰", layout="centered")
+
+st.title("💰 Pay-Cycle Control Panel")
+st.markdown("---")
+
+# 1. LIVE DASHBOARD (Top Section)
+st.sidebar.header("💳 Payday Entry")
+weekly_income = st.sidebar.number_input("Enter Wednesday Take-Home Pay ($)", min_value=0.0, value=1500.0, step=50.0)
+
+# Exact calculated numbers from your spreadsheet
+base_bill_transfer = 1273.12
+
+st.header("📊 Financial Summary")
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric(label="Weekly Income", value=f"${weekly_income:,.2f}")
+with col2:
+    st.metric(label="Required Bill Transfer", value=f"${base_bill_transfer:,.2f}", delta="-Bills Account", delta_color="inverse")
+with col3:
+    leftover = weekly_income - base_bill_transfer
+    st.metric(label="Leftover Spending Cash", value=f"${leftover:,.2f}", delta="Safe to Use")
+
+st.markdown("---")
+
+# 2. INTERACTIVE BILL CHECKLISTS
+st.header("📅 Bill Status Checklists")
+tab1, tab2, tab3 = st.tabs(["🗓️ Fixed Monthly", "⏳ Weekly & Fortnightly", "🔮 Long-Term / Quarterly"])
+
+# Monthly Bills Data
+monthly_bills = {
+    "GO credit": 250.00, "STAN": 22.00, "ExpressVPN": 21.00, "DSC": 12.00, "Cba credit": 302.00,
+    "AIA": 44.00, "Telstra": 461.00, "Kindle": 14.00, "Gamivo": 7.00, "Paramount": 9.00,
+    "Netflix": 30.00, "Appletv": 16.00, "Prime": 13.00, "Humm90": 10.00, "Spotify": 16.00,
+    "Bupa": 390.00, "NRMA Road Ass": 22.00, "NRMA comp": 250.00, "HomeContents": 76.00,
+    "Azora": 15.00, "Afterpayplus": 10.00, "Microsoft": 20.00, "Disney+": 25.00, "Binge": 18.00, "Zip": 100.00
+}
+
+with tab1:
+    st.subheader("Monthly Total: $2,153.00")
+    for bill, amt in monthly_bills.items():
+        c1, c2, c3 = st.columns([3, 2, 2])
+        c1.write(f"**{bill}**")
+        c2.write(f"${amt:,.2f}")
+        status = c3.selectbox("Status", ["Pending", "Paid"], key=f"monthly_{bill}")
+
+# Weekly & Fortnightly Data
+weekly_bills = {
+    "Rent (Cambridge)": 480.00, "Church": 170.00, "Emergency Fund": 100.00, "Fuel": 100.00,
+    "Gym": 91.00, "Isuzu mux": 714.00, "TAX": 65.00
+}
+
+with tab2:
+    st.subheader("Cyclical Expenses")
+    for bill, amt in weekly_bills.items():
+        c1, c2, c3 = st.columns([3, 2, 2])
+        c1.write(f"**{bill}**")
+        c2.write(f"${amt:,.2f}")
+        status = c3.selectbox("Status", ["Pending", "Paid"], key=f"weekly_{bill}")
+
+# Long Term Data
+long_term_bills = {
+    "Water (Quarterly)": 100.00, "Electricity (Quarterly)": 550.00,
+    "NRMA CTP (6mo)": 305.00, "CAR REGO (6mo)": 335.00,
+    "Costco (Yearly)": 60.00, "PSPLUS (Yearly)": 215.00, "Mccafe (Yearly)": 150.00
+}
+
+with tab3:
+    st.subheader("Snoozed Bills (Accumulating)")
+    for bill, amt in long_term_bills.items():
+        c1, c2, c3 = st.columns([3, 2, 2])
+        c1.write(f"**{bill}**")
+        c2.write(f"${amt:,.2f}")
+        status = c3.selectbox("Status", ["Pending", "Paid"], key=f"long_{bill}")
+
+st.markdown("---")
+
+# 3. UPGRADED AFTERPAY CALCULATOR
+st.header("🛍️ Smart Afterpay Tracker")
+
+# App-based memory simulation for Afterpay entries
+if 'afterpay_items' not in st.session_state:
+    st.session_state.afterpay_items = []
+
+with st.form("afterpay_form", clear_on_submit=True):
+    st.subheader("Add New Purchase")
+    item_name = st.text_input("Store / Item Name")
+    col_a, col_b = st.columns(2)
+    inst_amt = col_a.number_input("Installment Amount ($)", min_value=0.0, step=5.0)
+    rem_payments = col_b.number_input("Payments Remaining", min_value=1, max_value=4, step=1, value=4)
+    submit = st.form_submit_button("Log Afterpay Plan")
+    
+    if submit and item_name:
+        st.session_state.afterpay_items.append({
+            "Item": item_name,
+            "Installment": inst_amt,
+            "Remaining": rem_payments,
+            "Total Debt": inst_amt * rem_payments
+        })
+
+# Display Active Afterpay Plans
+if st.session_state.afterpay_items:
+    df = pd.DataFrame(st.session_state.afterpay_items)
+    st.dataframe(df, use_container_width=True)
+    total_ap_debt = df["Total Debt"].sum()
+    st.info(f"**Total Outstanding Afterpay Balance:** ${total_ap_debt:,.2f}")
+else:
+    st.write("*No active Afterpay purchases logged.*")
